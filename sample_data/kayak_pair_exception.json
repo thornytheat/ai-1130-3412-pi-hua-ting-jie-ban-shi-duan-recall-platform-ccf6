@@ -1,0 +1,42 @@
+{
+  "start": 480,
+  "end": 660,
+  "pier": "east",
+  "paddlers": [
+    {
+      "id": "JIA",
+      "available": 490,
+      "until": 620,
+      "pier": "east",
+      "level": 1,
+      "guide": "Liu"
+    },
+    {
+      "id": "YING",
+      "available": 520,
+      "until": 610,
+      "pier": "east",
+      "level": 3,
+      "guide": "Chen"
+    },
+    {
+      "id": "MING",
+      "available": 560,
+      "until": 630,
+      "pier": "east",
+      "level": 3,
+      "guide": "Liu"
+    },
+    {
+      "id": "QI",
+      "available": 550,
+      "until": 640,
+      "pier": "west",
+      "level": 3,
+      "guide": "Sun"
+    }
+  ],
+  "minimum_minutes": 145,
+  "boat_limit": 1,
+  "guide_limit": 2
+}
