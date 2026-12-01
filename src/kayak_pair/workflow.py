@@ -18,6 +18,8 @@ STAGES = {
 CASE_FIELDS = set(
     ["boat_limit", "end", "guide_limit", "minimum_minutes", "paddlers", "pier", "start"]
 )
+OPTIONAL_FIELDS = {"services"}
+SHUTTLE_STAGES = {"shore_recall", "session_overlap", "instructor_mix"}
 
 
 class WorkflowError(ValueError):
@@ -35,18 +37,26 @@ def known_fields():
 def run(
     values: dict[str, JsonValue], *, stop_at: str | None = None, summary: bool = False
 ):
-    if difference := sorted(CASE_FIELDS ^ values.keys()):
+    known = CASE_FIELDS
+    if difference := sorted(known ^ (values.keys() & known)) + sorted(
+        values.keys() - known - OPTIONAL_FIELDS
+    ):
         raise WorkflowError(
             "INVALID_DOCUMENT",
             fields=[
-                dict(field=k, kind="missing" if k in CASE_FIELDS else "unexpected")
+                dict(field=k, kind="missing" if k in known else "unexpected")
                 for k in difference
             ],
         )
     if stop_at is not None and stop_at not in STAGES:
         raise WorkflowError("UNKNOWN_STAGE", stop_at)
     records, document = [], values.copy()
+    services = document.pop("services", None) or []
     for stage in STAGES:
+        if stage in SHUTTLE_STAGES:
+            document["services"] = services
+            document["start"] = values["start"]
+            document["end"] = values["end"]
         record = probe(stage, document)
         records.append(record)
         document.update(record["data"])

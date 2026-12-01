@@ -10,6 +10,7 @@
 docker compose up -d --build --wait
 docker compose exec -T app python -m kayak_pair.cli pair-launch --summary
 docker compose exec -T app python -m kayak_pair.cli pair-launch --case exception --summary
+docker compose exec -T app python -m kayak_pair.cli pair-launch --case transfer --summary
 docker compose exec -T app python -m kayak_pair.cli inspect launch_clock
 docker compose exec -T app pytest -q
 ```

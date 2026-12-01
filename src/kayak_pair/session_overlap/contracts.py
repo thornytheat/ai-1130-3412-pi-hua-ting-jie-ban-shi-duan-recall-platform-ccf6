@@ -5,6 +5,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     JsonValue,
+    StrictBool,
     StrictInt,
     StrictStr,
     ValidationError,
@@ -12,11 +13,20 @@ from pydantic import (
 )
 
 
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
-POLICY = "对所有候选划手配对，记录水平条件和共同时间筛选前后的差异。"
+POLICY = "对所有候选划手配对，记录水平条件和共同时间筛选前后的差异；有接驳班次时按班次选项给出可执行方案。"
+
+
 STAGE = "session_overlap"
+
+
+class WindowValueItem(TypedDict):
+    start: StrictInt
+    end: StrictInt
+    minutes: StrictInt
+    service: NotRequired[StrictStr]
 
 
 class ReachableValueItem(TypedDict):
@@ -29,6 +39,8 @@ class ReachableValueItem(TypedDict):
     open: StrictInt
     pier: StrictStr
     until: StrictInt
+    needs_seat: NotRequired[StrictBool]
+    windows: NotRequired[list[WindowValueItem]]
 
 
 class SessionOverlap(BaseModel):
@@ -47,6 +59,10 @@ class SessionOverlap(BaseModel):
             raise ValueError("场地交集必须保留有效下水时段")
         if not (len(self.reachable) <= 400):
             raise ValueError("单次配对人数超过码头受理上限")
+        for row in self.reachable:
+            for window in row.get("windows", ()):
+                if not (window["start"] < window["end"]):
+                    raise ValueError("接驳窗口必须有正时长")
         return self
 
 

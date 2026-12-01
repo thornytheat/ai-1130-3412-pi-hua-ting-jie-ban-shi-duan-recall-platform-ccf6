@@ -16,8 +16,20 @@ from pydantic import (
 from typing_extensions import NotRequired, TypedDict
 
 
-POLICY = "生成一艇一单的分组、教练负荷和未成组转派，不把原始召回当作安排。"
+POLICY = "生成一艇一单的分组、教练负荷和未成组转派，不把原始召回当作安排；含接驳座位时下水单同时签出班次与座位。"
 STAGE = "kayak_assignment"
+
+
+class SeatsValueItem(TypedDict):
+    service: NotRequired[StrictStr]
+    seat: StrictInt
+
+
+class TransportValueItem(TypedDict):
+    start: StrictInt
+    minutes: StrictInt
+    service: NotRequired[StrictStr]
+    seats: NotRequired[list[SeatsValueItem]]
 
 
 class BoatGroupsValueItem(TypedDict):
@@ -27,6 +39,7 @@ class BoatGroupsValueItem(TypedDict):
     minutes: StrictInt
     reason: StrictStr
     start: StrictInt
+    transport: NotRequired[TransportValueItem]
 
 
 class OverflowsValueItem(TypedDict):
@@ -34,17 +47,12 @@ class OverflowsValueItem(TypedDict):
     reason: StrictStr
 
 
-class CoachCountsValue(TypedDict):
-    Chen: NotRequired[StrictInt]
-    Liu: NotRequired[StrictInt]
-
-
 class KayakAssignment(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True, allow_inf_nan=False)
 
     boat_groups: list[BoatGroupsValueItem]
     overflows: list[OverflowsValueItem]
-    coach_counts: CoachCountsValue
+    coach_counts: dict[StrictStr, StrictInt]
     pier: StrictStr
 
     @model_validator(mode="after")
@@ -60,6 +68,20 @@ class KayakAssignment(BaseModel):
             raise ValueError("带教计数须覆盖每个成组划手")
         if not (all(pair["minutes"] > 0 for pair in self.boat_groups)):
             raise ValueError("签发的下水编组必须有正时长")
+        if not (
+            all(
+                "transport" not in pair
+                or (
+                    pair["transport"]["minutes"] > 0
+                    and all(
+                        seat["service"].strip() and seat["seat"] >= 1
+                        for seat in pair["transport"].get("seats", ())
+                    )
+                )
+                for pair in self.boat_groups
+            )
+        ):
+            raise ValueError("接驳座位必须正班次、正座号")
         return self
 
 

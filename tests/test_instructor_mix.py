@@ -36,6 +36,7 @@ DOCUMENT = {
     ],
     "guide_limit": 2,
     "boat_limit": 1,
+    "services": [],
 }
 
 

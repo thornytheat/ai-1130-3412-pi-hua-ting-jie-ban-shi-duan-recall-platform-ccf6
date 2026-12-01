@@ -4,6 +4,7 @@ from typing import Self
 from pydantic import (
     BaseModel,
     ConfigDict,
+    StrictBool,
     StrictInt,
     StrictStr,
     ValidationError,
@@ -11,10 +12,10 @@ from pydantic import (
 )
 
 
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
-POLICY = "同码头搜索名单和窗口名单保留为独立证据，二者交集用于进入排班候选。"
+POLICY = "同码头搜索名单和窗口名单保留为独立证据，二者交集用于进入排班候选；有接驳班次时按到岸时刻重算。"
 STAGE = "shore_recall"
 
 
@@ -25,6 +26,7 @@ class PaddlersValueItem(TypedDict):
     level: StrictInt
     pier: StrictStr
     until: StrictInt
+    arrives: NotRequired[StrictInt]
 
 
 class TimePoolValueItem(TypedDict):
@@ -34,12 +36,25 @@ class TimePoolValueItem(TypedDict):
     open: StrictInt
 
 
+class ServiceValueItem(TypedDict):
+    id: StrictStr
+    departs: StrictInt
+    arrives: StrictInt
+    seats: StrictInt
+    origin: StrictStr
+    to: NotRequired[StrictStr]
+    runs: NotRequired[StrictBool]
+
+
 class ShoreRecall(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True, allow_inf_nan=False)
 
     paddlers: list[PaddlersValueItem]
     time_pool: list[TimePoolValueItem]
     pier: StrictStr
+    services: list[ServiceValueItem]
+    start: StrictInt
+    end: StrictInt
 
     @model_validator(mode="after")
     def check_document(self) -> Self:
@@ -51,6 +66,25 @@ class ShoreRecall(BaseModel):
             raise ValueError("时间候选必须有正时长")
         if not (len({row["id"] for row in self.paddlers}) == len(self.paddlers)):
             raise ValueError("下水点目录以一人一行登记")
+        if not (
+            all(0 <= row.get("arrives", row["available"]) < 1440 for row in self.paddlers)
+        ):
+            raise ValueError("到岸时刻必须落在营业日内")
+        if not (self.start < self.end):
+            raise ValueError("接驳班次必须落在有效营业时段")
+        if not (len({row["id"] for row in self.services}) == len(self.services)):
+            raise ValueError("班次编号不得重复")
+        for service in self.services:
+            if not (
+                bool(service["id"].strip())
+                and bool(service["origin"].strip())
+                and bool(service.get("to", self.pier).strip())
+                and 0 <= service["departs"] < service["arrives"] <= 1440
+                and service["seats"] >= 1
+            ):
+                raise ValueError("接驳班次必须有始发码头、正座位和正航行时长")
+            if not (self.start <= service["departs"] and service["arrives"] <= self.end):
+                raise ValueError("接驳班次必须落在开放时段内")
         return self
 
 

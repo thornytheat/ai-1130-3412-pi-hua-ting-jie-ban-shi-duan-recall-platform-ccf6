@@ -49,6 +49,9 @@ DOCUMENT = {
         {"id": "MING", "open": 560, "close": 630, "minutes": 70},
     ],
     "pier": "east",
+    "services": [],
+    "start": 480,
+    "end": 660,
 }
 
 

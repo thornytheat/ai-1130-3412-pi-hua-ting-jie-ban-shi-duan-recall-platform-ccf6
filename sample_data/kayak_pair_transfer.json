@@ -1,0 +1,62 @@
+{
+ "start": 480,
+ "end": 660,
+ "pier": "east",
+ "paddlers": [
+  {
+   "id": "A_OFF",
+   "available": 480,
+   "until": 590,
+   "pier": "west",
+   "level": 3,
+   "guide": "Sun",
+   "arrives": 500
+  },
+  {
+   "id": "A_LOC",
+   "available": 500,
+   "until": 590,
+   "pier": "east",
+   "level": 1,
+   "guide": "Liu"
+  },
+  {
+   "id": "B_OFF",
+   "available": 480,
+   "until": 660,
+   "pier": "west",
+   "level": 3,
+   "guide": "Chen",
+   "arrives": 500
+  },
+  {
+   "id": "B_LOC",
+   "available": 600,
+   "until": 660,
+   "pier": "east",
+   "level": 1,
+   "guide": "Liu"
+  }
+ ],
+ "minimum_minutes": 30,
+ "boat_limit": 2,
+ "guide_limit": 4,
+ "services": [
+  {
+   "id": "F1",
+   "origin": "west",
+   "to": "east",
+   "departs": 530,
+   "arrives": 560,
+   "seats": 1
+  },
+  {
+   "id": "F2",
+   "origin": "west",
+   "to": "east",
+   "departs": 600,
+   "arrives": 625,
+   "seats": 2
+  }
+ ]
+}

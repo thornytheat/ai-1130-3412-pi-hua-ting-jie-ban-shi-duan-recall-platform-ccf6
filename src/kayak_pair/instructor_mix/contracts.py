@@ -13,11 +13,29 @@ from pydantic import (
 )
 
 
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
-POLICY = "在排序后按人数控制教练负荷，每位划手最多使用一条船。"
+POLICY = "在排序后先为可行组合预订接驳座位，座位到手的才按人数控制教练负荷并占艇位；订不到位只排队，不占艇位。"
 STAGE = "instructor_mix"
+
+
+class ServiceValueItem(TypedDict):
+    id: StrictStr
+    departs: StrictInt
+    arrives: StrictInt
+    seats: StrictInt
+    to: NotRequired[StrictStr]
+    runs: NotRequired[StrictBool]
+
+
+class OptionsValueItem(TypedDict):
+    start: StrictInt
+    end: StrictInt
+    minutes: StrictInt
+    service: NotRequired[StrictStr]
+    riders: NotRequired[list[JsonValue]]
+    joint: NotRequired[StrictBool]
 
 
 class PairsValueItem(TypedDict):
@@ -27,6 +45,7 @@ class PairsValueItem(TypedDict):
     minutes: StrictInt
     reason: StrictStr
     start: StrictInt
+    options: NotRequired[list[OptionsValueItem]]
 
 
 class InstructorMix(BaseModel):
@@ -35,6 +54,7 @@ class InstructorMix(BaseModel):
     pairs: list[PairsValueItem]
     guide_limit: StrictInt
     boat_limit: StrictInt
+    services: list[ServiceValueItem]
 
     @model_validator(mode="after")
     def check_document(self) -> Self:
@@ -51,6 +71,15 @@ class InstructorMix(BaseModel):
             raise ValueError("记录每位划手对应带教员")
         if not (all(row["minutes"] >= 0 for row in self.pairs)):
             raise ValueError("重排使用的共同训练时长不能为负")
+        if not (len({row["id"] for row in self.services}) == len(self.services)):
+            raise ValueError("班次编号不得重复")
+        if not (
+            all(
+                0 <= row["departs"] < row["arrives"] <= 1440 and row["seats"] >= 1
+                for row in self.services
+            )
+        ):
+            raise ValueError("接驳班次必须为正座位、正航行时长")
         return self
 
 
